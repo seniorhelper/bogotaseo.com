@@ -43,7 +43,7 @@
       consent:'Al enviar, usted autoriza el tratamiento de sus datos según nuestra política de privacidad (Ley 1581 de 2012). ¿Lo envío?',
       sendit:'Sí, enviar',cancel:'Cancelar',
       sent:'¡Listo! Ya le llegó al equipo. Stephany o alguien del equipo le escribe por WhatsApp en cuanto pueda.\nSi prefiere adelantar, escríbanos ahora:',
-      fail:'Uy, no pude enviarlo. Escríbanos directo por WhatsApp y le atendemos:',
+      fail:'Uy, no pude confirmar el envío. Llámenos al 1-800-481-8638 o escríbanos directo por WhatsApp:',
       thanks:'¡Con mucho gusto! ¿Algo más en lo que le ayude?',
       unknown:'Esa no me la sé todavía, pero Stephany sí. Mientras tanto, esto le puede servir:',
       mainmenu:'Ver opciones',
@@ -81,7 +81,7 @@
       consent:'By sending, you authorize the processing of your data under our privacy policy (Colombian Law 1581 of 2012). Shall I send it?',
       sendit:'Yes, send',cancel:'Cancel',
       sent:'Done! The team has it. Stephany or someone on the team will message you on WhatsApp as soon as they can.\nIf you\'d like to get started now, message us:',
-      fail:'Oops, I couldn\'t send that. Message us directly on WhatsApp:',
+      fail:'Oops, I couldn\'t confirm that it was sent. Please call 1-800-481-8638 or message us directly on WhatsApp:',
       thanks:'My pleasure! Anything else I can help with?',
       unknown:'I don\'t know that one yet, but Stephany does. Meanwhile, this might help:',
       mainmenu:'See options',
@@ -153,11 +153,11 @@
   function submitLead(){
     st.cap=-1;
     var hp=box.querySelector('[name="_honey"]');if((hp&&hp.value)||Date.now()-coliT0<3000){say(S.sent);return;}
-    var data={nombre:st.lead.nombre,negocio:st.lead.negocio,whatsapp:st.lead.whatsapp,mensaje:st.lead.necesidad,origen:'Chat Coli',pagina:location.href,idioma:LANG,
-      _subject:(LANG==='es'?'Nuevo lead (Coli) bogotaseo.com — ':'New lead (Coli EN) bogotaseo.com — ')+(st.lead.negocio||''),_template:'table',_captcha:'false',_honey:''};
-    var ep='https://formsubmit.co/ajax/'+atob('aW5mbw==')+'@'+atob('ZXlldG9hZC5jb20=');
-    fetch(ep,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(data)})
-      .then(function(r){if(!r.ok)throw 0;prog.style.width='100%';return say(S.sent);})
+    var msg=(LANG==='es'?'Negocio: ':'Business: ')+(st.lead.negocio||'')+'\n'+(st.lead.necesidad||'')+'\n(Chat Coli)';
+    if(window.BSLeadSpam&&(window.BSLeadSpam(st.lead.nombre||'')||window.BSLeadSpam(msg))){return say(S.sent);}
+    if(!window.BSLead){say(S.fail).then(function(){chips([{t:S.wa,href:waLink,wa:true}]);});return;}
+    window.BSLead({name:st.lead.nombre||'',phone:st.lead.whatsapp||'',email:'',message:msg})
+      .then(function(){prog.style.width='100%';return say(S.sent);})
       .then(function(){chips([{t:S.wa,href:waLink,wa:true},{t:S.mainmenu,fn:menu}]);})
       .catch(function(){say(S.fail).then(function(){chips([{t:S.wa,href:waLink,wa:true}]);});});
   }

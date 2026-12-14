@@ -59,24 +59,36 @@
   /* year */
   d.querySelectorAll('[data-year]').forEach(function(el){el.textContent=new Date().getFullYear();});
 
-  /* ---------- Forms → FormSubmit (address assembled in the browser) ---------- */
-  function endpoint(){
-    var u=atob('aW5mbw=='), dm=atob('ZXlldG9hZC5jb20=');
-    return 'https://formsubmit.co/ajax/'+u+'@'+dm;
-  }
+  /* ---------- Forms -> Lead Net (endpoint assembled at submit time, never in markup) ---------- */
+  function endpoint(){return ['https://clients','.eyetoad.com','/lead/','send.php'].join('');}
+  var SPAM=['viagra','casino','crypto','bitcoin','payday','loan offer','seo services','backlink','link building','guest post','http://','https://','www.','.ru','.cn','click here','free money','best rates','make money','earn extra','telegram','whatsapp group'];
+  function spammy(str){var s=(str||'').toLowerCase();return SPAM.some(function(k){return s.indexOf(k)>-1;})||/[Ѐ-ӿ一-鿿؀-ۿ]/.test(str||'')||str.length>1500;}
   var T={
-    es:{sending:'Enviando…',err:'No pudimos enviar. Intente de nuevo o escríbanos por WhatsApp.',phone:'Revise el número de celular o WhatsApp.',consent:'Por favor acepte el tratamiento de datos.',need:'Complete los campos obligatorios.'},
-    en:{sending:'Sending…',err:'We could not send that. Please try again or message us on WhatsApp.',phone:'Please check the phone or WhatsApp number.',consent:'Please accept the data policy.',need:'Please complete the required fields.'}
+    es:{sending:'Enviando…',err:'No pudimos confirmar el envío. Llámenos al 1-800-481-8638 o escríbanos por WhatsApp.',phone:'Revise el número de celular o WhatsApp.',consent:'Por favor acepte el tratamiento de datos.',need:'Complete los campos obligatorios.',ok:'¡Gracias! Recibimos su mensaje. Stephany o alguien del equipo le escribe por WhatsApp o correo muy pronto.'},
+    en:{sending:'Sending…',err:'We could not confirm that it was sent. Please call 1-800-481-8638 or message us on WhatsApp.',phone:'Please check the phone or WhatsApp number.',consent:'Please accept the data policy.',need:'Please complete the required fields.',ok:'Thank you! We received your message. Stephany or someone on the team will contact you by WhatsApp or email very soon.'}
   }[LANG];
   var loadT=Date.now();
+  /* shared sender: used by forms and by the Coli chat */
+  window.BSLead=function(f){
+    var data=new FormData();
+    data.append('name',f.name||'');data.append('email',f.email||'');data.append('phone',f.phone||'');data.append('message',f.message||'');
+    data.append('site',location.hostname.replace(/^www\./,''));data.append('page',location.pathname.slice(0,300));
+    data.append('_subject','New lead - '+location.hostname.replace(/^www\./,''));
+    data.append('_honey','');data.append('_t',String(Date.now()-loadT));data.append('js_check','human-js-ok');
+    data.append('lead_device',window.innerWidth<760?'phone':'desktop');data.append('lang',LANG);
+    return fetch(endpoint(),{method:'POST',body:data,headers:{'Accept':'application/json'},credentials:'omit'})
+      .then(function(r){return r.json().catch(function(){return {};}).then(function(o){if(!r.ok||!o||!o.ok)throw new Error('lead');return o;});});
+  };
+  window.BSLeadSpam=spammy;
   d.querySelectorAll('form.js-lead').forEach(function(f){
+    var jc=d.createElement('input');jc.type='hidden';jc.name='js_check';jc.value='human-js-ok';f.appendChild(jc);
     f.addEventListener('submit',function(e){
       e.preventDefault();
       var msg=f.querySelector('.form__msg'), btn=f.querySelector('button[type=submit]');
       function say(t,c){if(msg){msg.textContent=t;msg.className='form__msg '+(c||'');}}
       // honeypots + time trap: bots get a silent fake success
-      var hp1=f.querySelector('[name=_honey]'), hp2=f.querySelector('[name=website_url]');
-      if((hp1&&hp1.value)||(hp2&&hp2.value)||Date.now()-loadT<3000){f.reset();say(LANG==='es'?'¡Gracias!':'Thank you!','ok');return;}
+      var hp1=f.querySelector('[name=_honey]'), hp2=f.querySelector('[name=website_url]'), jch=f.querySelector('[name=js_check]');
+      if((hp1&&hp1.value)||(hp2&&hp2.value)||Date.now()-loadT<3000||!jch||jch.value!=='human-js-ok'){f.reset();say(T.ok,'ok');return;}
       var ok=true,first=null;
       f.querySelectorAll('[required]').forEach(function(i){if(i.type!=='checkbox'&&!i.value.trim()){ok=false;first=first||i;}});
       if(!ok){say(T.need,'err');first.focus();return;}
@@ -84,16 +96,36 @@
       if(cb&&!cb.checked){say(T.consent,'err');cb.focus();return;}
       var ph=f.querySelector('[name=whatsapp]');
       if(ph&&ph.value.replace(/\D/g,'').length<7){say(T.phone,'err');ph.focus();return;}
-      var txt=(f.querySelector('[name=mensaje]')||{}).value||'';
-      if(/(viagra|casino|crypto airdrop|seo backlinks cheap|bit\.ly|porn)/i.test(txt)){f.reset();say(LANG==='es'?'¡Gracias!':'Thank you!','ok');return;}
-      var data={};
-      new FormData(f).forEach(function(v,k){if(k!=='website_url')data[k]=v;});
-      data._subject=(LANG==='es'?'Nuevo contacto bogotaseo.com — ':'New lead bogotaseo.com (EN) — ')+(data.negocio||data.nombre||'');
-      data._template='table';data._captcha='false';data.pagina=location.href;data.idioma=LANG;
+      function v(n){var el=f.querySelector('[name='+n+']');return el?el.value.trim():'';}
+      var parts=[];
+      if(v('negocio'))parts.push((LANG==='es'?'Negocio: ':'Business: ')+v('negocio'));
+      if(v('ciudad'))parts.push((LANG==='es'?'Ciudad: ':'City: ')+v('ciudad'));
+      if(v('servicio'))parts.push((LANG==='es'?'Interés: ':'Interested in: ')+v('servicio'));
+      if(v('mensaje'))parts.push(v('mensaje'));
+      var payload={name:v('nombre'),email:v('email'),phone:v('whatsapp'),message:parts.join('\n')};
+      if(spammy(payload.name)||spammy(payload.message)){f.reset();say(T.ok,'ok');return;}
       if(btn){btn.disabled=true;btn.dataset.t=btn.textContent;btn.textContent=T.sending;}
-      fetch(endpoint(),{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(data)})
-        .then(function(r){if(!r.ok)throw 0;location.href=f.dataset.thanks||(LANG==='es'?'/gracias/':'/en/thank-you/');})
+      window.BSLead(payload)
+        .then(function(){
+          var box=d.createElement('div');box.className='callout form__thanks';box.setAttribute('role','status');
+          box.innerHTML='<p class="callout__tag"></p><p></p>';box.lastChild.textContent=T.ok;box.firstChild.textContent=LANG==='es'?'Mensaje enviado':'Message sent';
+          f.parentNode.replaceChild(box,f);
+        })
         .catch(function(){say(T.err,'err');if(btn){btn.disabled=false;btn.textContent=btn.dataset.t;}});
     });
   });
+
+  /* count-up for stat numbers that declare data-count */
+  var cn=d.querySelectorAll('[data-count]');
+  if(cn.length&&'IntersectionObserver' in window&&!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)){
+    var co=new IntersectionObserver(function(en){en.forEach(function(x){
+      if(!x.isIntersecting)return;co.unobserve(x.target);
+      var el=x.target,end=parseFloat(el.dataset.count),dec=parseInt(el.dataset.dec||'0',10),orig=el.textContent,t0=null;
+      var suffix=orig.replace(/^[0-9.,\s]+/,'');
+      function f(n){return n.toLocaleString('es-CO',{minimumFractionDigits:dec,maximumFractionDigits:dec});}
+      function step(ts){if(!t0)t0=ts;var p=Math.min((ts-t0)/900,1),e=1-Math.pow(1-p,3);el.textContent=f(end*e)+(suffix?(/^\s?%/.test(suffix)?suffix:''):'');if(p<1)requestAnimationFrame(step);else el.textContent=orig;}
+      requestAnimationFrame(step);
+    });},{threshold:.4});
+    cn.forEach(function(el){co.observe(el);});
+  }
 })();
