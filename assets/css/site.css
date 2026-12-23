@@ -98,7 +98,7 @@ strong{font-weight:750}
 .drawer .lang{display:inline-flex;margin-top:14px}
 
 /* breadcrumb */
-.crumbs{font-size:14px;color:var(--muted);padding:16px 0 0}
+.crumbs{font-size:14px;color:var(--muted);padding:16px var(--gut) 0}
 .crumbs ol{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px}
 .crumbs li{margin:0}
 .crumbs li+li::before{content:"›";margin-right:6px;color:var(--muted)}

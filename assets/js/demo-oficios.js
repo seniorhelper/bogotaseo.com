@@ -689,7 +689,7 @@
       var i=0;
       function next(){
         if(token!==busy)return;
-        if(i>=r.out.length){setSugg(r.sugg);if(r.end&&!ended){ended=true;cta();}if(kbd){kbd=false;(sugg.firstChild||inp).focus();}return;}
+        if(i>=r.out.length){setSugg(r.sugg);scroll();if(r.end&&!ended){ended=true;cta();}if(kbd){kbd=false;(sugg.firstChild||inp).focus();}return;}
         var m=r.out[i++], wait=reduce?0:(m.who==='note'?350:Math.min(500+m.t.length*6,1300)), dots=null;
         if(wait&&m.who!=='note'){dots=attrs(el('div','demo-typing'),{'aria-hidden':'true'});dots.appendChild(el('span'));dots.appendChild(el('span'));dots.appendChild(el('span'));msgs.appendChild(dots);scroll();}
         setTimeout(function(){
