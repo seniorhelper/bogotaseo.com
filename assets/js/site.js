@@ -56,18 +56,32 @@
     if(io)io.observe(el); else el.classList.add('in');
   });
 
+  /* contact email: assembled here so the address never sits in the page source */
+  d.querySelectorAll('[data-correo]').forEach(function(el){
+    var a=['in','fo'].join('')+String.fromCharCode(64)+['eye','toad','.com'].join('');
+    var l=d.createElement('a');l.href=['mail','to:'].join('')+a;l.textContent=a;el.textContent='';el.appendChild(l);
+  });
+
   /* year */
   d.querySelectorAll('[data-year]').forEach(function(el){el.textContent=new Date().getFullYear();});
 
   /* ---------- Forms -> Lead Net (endpoint assembled at submit time, never in markup) ---------- */
   function endpoint(){return ['https://clients','.eyetoad.com','/lead/','send.php'].join('');}
-  var SPAM=['viagra','casino','crypto','bitcoin','payday','loan offer','seo services','backlink','link building','guest post','http://','https://','www.','.ru','.cn','click here','free money','best rates','make money','earn extra','telegram','whatsapp group'];
-  function spammy(str){var s=(str||'').toLowerCase();return SPAM.some(function(k){return s.indexOf(k)>-1;})||/[Ѐ-ӿ一-鿿؀-ۿ]/.test(str||'')||str.length>1500;}
+  /* A web address in a message is fine (people paste their own site): it is sent and the server decides. */
+  var SPAM=['viagra','casino','crypto','bitcoin','payday','loan offer','seo services','backlink','link building','guest post','click here','free money','best rates','make money','earn extra','telegram','whatsapp group'];
+  function spammy(str){str=str||'';var s=str.toLowerCase();return SPAM.some(function(k){return s.indexOf(k)>-1;})||/\.(ru|cn)(?![a-z0-9])/.test(s)||/[Ѐ-ӿ一-鿿؀-ۿ]/.test(str)||str.length>1500;}
   var T={
     es:{sending:'Enviando…',err:'No pudimos confirmar el envío. Llámenos al 1-800-481-8638 o escríbanos por WhatsApp.',phone:'Revise el número de celular o WhatsApp.',consent:'Por favor acepte el tratamiento de datos.',need:'Complete los campos obligatorios.',ok:'¡Gracias! Recibimos su mensaje. Stephany o alguien del equipo le escribe por WhatsApp o correo muy pronto.'},
     en:{sending:'Sending…',err:'We could not confirm that it was sent. Please call 1-800-481-8638 or message us on WhatsApp.',phone:'Please check the phone or WhatsApp number.',consent:'Please accept the data policy.',need:'Please complete the required fields.',ok:'Thank you! We received your message. Stephany or someone on the team will contact you by WhatsApp or email very soon.'}
   }[LANG];
   var loadT=Date.now();
+  /* GA4: count a lead only when the server confirmed it. The inline helper in <head> sends generate_lead on every
+     submit attempt (failed validation, calculators, each chat message); those are dropped here. */
+  var leadSent=false;
+  (function(){var g=window.gtag;if(typeof g!=='function')return;
+    window.gtag=function(){if(arguments[0]==='event'&&arguments[1]==='generate_lead'&&!leadSent)return;return g.apply(this,arguments);};
+  })();
+  function trackLead(){try{leadSent=true;window.gtag('event','generate_lead',{form_id:'lead',page_path:location.pathname,lang:LANG});}catch(e){}leadSent=false;}
   /* shared sender: used by forms and by the Coli chat */
   window.BSLead=function(f){
     var data=new FormData();
@@ -77,7 +91,7 @@
     data.append('_honey','');data.append('_t',String(Date.now()-loadT));data.append('js_check','human-js-ok');
     data.append('lead_device',window.innerWidth<760?'phone':'desktop');data.append('lang',LANG);
     return fetch(endpoint(),{method:'POST',body:data,headers:{'Accept':'application/json'},credentials:'omit'})
-      .then(function(r){return r.json().catch(function(){return {};}).then(function(o){if(!r.ok||!o||!o.ok)throw new Error('lead');return o;});});
+      .then(function(r){return r.json().catch(function(){return {};}).then(function(o){if(!r.ok||!o||!o.ok)throw new Error('lead');trackLead();return o;});});
   };
   window.BSLeadSpam=spammy;
   d.querySelectorAll('form.js-lead').forEach(function(f){
@@ -102,8 +116,11 @@
       if(v('ciudad'))parts.push((LANG==='es'?'Ciudad: ':'City: ')+v('ciudad'));
       if(v('servicio'))parts.push((LANG==='es'?'Interés: ':'Interested in: ')+v('servicio'));
       if(v('mensaje'))parts.push(v('mensaje'));
+      if(spammy(v('nombre'))||spammy(v('negocio'))||spammy(v('ciudad'))||spammy(v('mensaje'))){f.reset();say(T.ok,'ok');return;}
+      /* proof of authorization (Ley 1581): the sentence the person accepted and when, inside the message itself */
+      var cs=f.querySelector('.consent span'), ctext=cs?cs.textContent.replace(/\s+/g,' ').trim():'';
+      if(cb&&cb.checked)parts.push((LANG==='es'?'Autorización de datos: Sí. Texto aceptado: "':'Data authorization: Yes. Accepted text: "')+ctext+'" '+(LANG==='es'?'Fecha y hora (UTC): ':'Date and time (UTC): ')+new Date().toISOString());
       var payload={name:v('nombre'),email:v('email'),phone:v('whatsapp'),message:parts.join('\n')};
-      if(spammy(payload.name)||spammy(payload.message)){f.reset();say(T.ok,'ok');return;}
       if(btn){btn.disabled=true;btn.dataset.t=btn.textContent;btn.textContent=T.sending;}
       window.BSLead(payload)
         .then(function(){

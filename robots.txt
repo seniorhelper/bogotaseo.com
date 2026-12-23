@@ -1,4 +1,37 @@
+# bogotaseo.com
+# Search engines and AI assistants are welcome to read and cite this site.
+
 User-agent: *
+Allow: /
+Disallow: /gracias/
+Disallow: /en/thank-you/
+
+User-agent: GPTBot
+Allow: /
+Disallow: /gracias/
+Disallow: /en/thank-you/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /gracias/
+Disallow: /en/thank-you/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /gracias/
+Disallow: /en/thank-you/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /gracias/
+Disallow: /en/thank-you/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /gracias/
+Disallow: /en/thank-you/
+
+User-agent: Google-Extended
 Allow: /
 Disallow: /gracias/
 Disallow: /en/thank-you/

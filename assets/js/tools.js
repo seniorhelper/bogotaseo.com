@@ -33,7 +33,7 @@
       res.querySelector('.meter i').style.width=pct+'%';
       var msg;
       if(pct>=80)msg=L?'¡Muy bien! Su base está sólida. El siguiente paso suele ser contenido, reseñas constantes y agentes de IA que le ahorren tiempo.':'Great! Your foundation is solid. The next step is usually content, steady reviews and AI agents that save you time.';
-      else if(pct>=50)msg=L?'Va por buen camino, pero está dejando clientes sobre la mesa. Empiece por los puntos que respondió con "No".':'You\'re on the right track, but you\'re leaving customers on the table. Start with the items you answered "No".';
+      else if(pct>=50)msg=L?'Va por buen camino, pero se le están yendo clientes. Empiece por los puntos que respondió con "No".':'You\'re on the right track, but you\'re leaving customers on the table. Start with the items you answered "No".';
       else msg=L?'Hay mucho por ganar. La buena noticia: casi todo esto se arregla en pocas semanas. Empiece por su Perfil de Empresa en Google y un botón de WhatsApp.':'There\'s a lot to gain. The good news: most of this can be fixed in a few weeks. Start with your Google Business Profile and a WhatsApp button.';
       $('#t-quiz-msg').textContent=msg;
       var ul=$('#t-quiz-todo');ul.innerHTML='';
